@@ -1,6 +1,7 @@
 requests
 pycryptodome
 protobuf-decoder
+protobuf
 opuslib
 flask
 aiohttp
