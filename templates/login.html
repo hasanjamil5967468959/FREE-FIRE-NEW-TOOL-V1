@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HASAN CR — Login</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a1a; color: #e6edf3; min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+
+.bg-animation { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2; background: radial-gradient(ellipse at top, #1a0b2e 0%, #0a0a1a 50%, #000 100%); }
+.bg-animation::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at 20% 30%, rgba(139, 92, 246, 0.2) 0%, transparent 40%), radial-gradient(circle at 80% 70%, rgba(59, 130, 246, 0.18) 0%, transparent 40%); animation: rotate 40s linear infinite; }
+@keyframes rotate { 100% { transform: rotate(360deg); } }
+
+.particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; }
+.particle { position: absolute; border-radius: 50%; background: #c084fc; box-shadow: 0 0 10px #c084fc, 0 0 30px #c084fc; animation: floatUp 12s infinite ease-in; opacity: 0; }
+@keyframes floatUp { 0% { transform: translateY(100vh) scale(0); opacity: 0; } 10% { opacity: 0.9; } 90% { opacity: 0.3; } 100% { transform: translateY(-10vh) scale(1); opacity: 0; } }
+
+.login-container { background: rgba(17, 24, 39, 0.8); backdrop-filter: blur(20px); border: 1px solid rgba(192, 132, 252, 0.3); border-radius: 24px; padding: 40px; width: 100%; max-width: 440px; box-shadow: 0 20px 60px rgba(139, 92, 246, 0.4); animation: slideIn 0.6s ease; position: relative; z-index: 10; }
+@keyframes slideIn { 0% { transform: translateY(30px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+
+.logo-wrap { display: flex; justify-content: center; margin-bottom: 14px; }
+.logo-wrap img { max-width: 120px; max-height: 120px; border-radius: 16px; box-shadow: 0 0 40px rgba(192, 132, 252, 0.6); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 40px rgba(192, 132, 252, 0.6); } 50% { box-shadow: 0 0 60px rgba(192, 132, 252, 1); } }
+
+.brand { text-align: center; margin-bottom: 24px; }
+.brand h1 { font-size: 26px; font-weight: 900; background: linear-gradient(135deg, #c084fc, #60a5fa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: 2px; }
+.brand .sub { font-size: 11px; color: #a78bfa; letter-spacing: 2px; text-transform: uppercase; font-weight: 600; margin-top: 4px; }
+
+.tabs { display: flex; gap: 6px; margin-bottom: 20px; background: rgba(10, 14, 20, 0.6); padding: 4px; border-radius: 12px; border: 1px solid rgba(192, 132, 252, 0.2); }
+.tab { flex: 1; padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 800; color: #9ca3af; text-align: center; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s ease; user-select: none; }
+.tab.active { background: linear-gradient(135deg, #6d28d9, #7c3aed); color: #fff; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.5); }
+
+.form-row { margin-bottom: 16px; }
+.form-row label { display: block; font-size: 11px; color: #a78bfa; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+input { background: rgba(10, 14, 20, 0.8); border: 1px solid rgba(192, 132, 252, 0.3); color: #e6edf3; padding: 13px 15px; border-radius: 10px; width: 100%; font-size: 14px; transition: all 0.2s ease; font-family: inherit; }
+input:focus { outline: none; border-color: #c084fc; box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.2), 0 0 20px rgba(192, 132, 252, 0.3); background: rgba(10, 14, 20, 0.95); }
+input::placeholder { color: #6b7280; }
+
+button { background: linear-gradient(135deg, #6d28d9, #7c3aed); color: #fff; border: none; padding: 14px 20px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; transition: all 0.2s ease; width: 100%; font-family: inherit; margin-top: 6px; }
+button:hover { background: linear-gradient(135deg, #7c3aed, #8b5cf6); transform: translateY(-2px); box-shadow: 0 8px 25px rgba(139, 92, 246, 0.5); }
+button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.msg { padding: 12px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; text-align: center; display: none; }
+.msg.error { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.5); color: #ef4444; }
+.msg.success { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.5); color: #10b981; }
+.msg.show { display: block; }
+
+.dev-badge { text-align: center; margin-top: 20px; font-size: 11px; color: #6b7280; letter-spacing: 1px; }
+.dev-badge span { color: #c084fc; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="bg-animation"></div>
+<div class="particles" id="particles"></div>
+
+<div class="login-container">
+    <div class="logo-wrap">
+        <img src="/static/logo.png" alt="Logo" onerror="this.style.display='none';document.getElementById('fallback-logo').style.display='flex';">
+        <div id="fallback-logo" style="display:none;width:80px;height:80px;background:linear-gradient(135deg,#6d28d9,#c084fc);border-radius:16px;align-items:center;justify-content:center;font-size:36px;font-weight:900;color:#fff;box-shadow:0 0 40px rgba(192,132,252,0.6);">H</div>
+    </div>
+    <div class="brand">
+        <h1>HASAN CR</h1>
+        <div class="sub">Invite Bot</div>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" id="tab-login" onclick="switchTab('login')">Login</div>
+        <div class="tab" id="tab-register" onclick="switchTab('register')">Register</div>
+    </div>
+
+    <div class="msg" id="msg"></div>
+
+    <form id="form-login" onsubmit="doLogin(event)">
+        <div class="form-row">
+            <label>Username</label>
+            <input id="login-user" placeholder="Enter username" type="text" autocomplete="username">
+        </div>
+        <div class="form-row">
+            <label>Password</label>
+            <input id="login-pass" placeholder="Enter password" type="password" autocomplete="current-password">
+        </div>
+        <button type="submit" id="btn-login">Login</button>
+    </form>
+
+    <form id="form-register" onsubmit="doRegister(event)" style="display:none;">
+        <div class="form-row">
+            <label>Username</label>
+            <input id="reg-user" placeholder="Choose username (min 3 chars)" type="text" autocomplete="username">
+        </div>
+        <div class="form-row">
+            <label>Password</label>
+            <input id="reg-pass" placeholder="Choose password (min 4 chars)" type="password" autocomplete="new-password">
+        </div>
+        <div class="form-row">
+            <label>Confirm Password</label>
+            <input id="reg-pass2" placeholder="Confirm password" type="password" autocomplete="new-password">
+        </div>
+        <button type="submit" id="btn-register">Create Account</button>
+    </form>
+
+    <div class="dev-badge">Developed By <span>HASAN CR</span></div>
+</div>
+
+<script>
+(function generateParticles() {
+    const container = document.getElementById('particles');
+    const colors = ['#c084fc', '#60a5fa', '#a78bfa'];
+    for (let i = 0; i < 20; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        const size = Math.random() * 4 + 2;
+        p.style.width = size + 'px';
+        p.style.height = size + 'px';
+        p.style.left = Math.random() * 100 + '%';
+        p.style.animationDelay = Math.random() * 12 + 's';
+        p.style.animationDuration = (Math.random() * 8 + 10) + 's';
+        p.style.background = colors[Math.floor(Math.random() * colors.length)];
+        container.appendChild(p);
+    }
+})();
+
+let currentTab = 'login';
+function switchTab(t) {
+    currentTab = t;
+    document.getElementById('tab-login').classList.toggle('active', t === 'login');
+    document.getElementById('tab-register').classList.toggle('active', t === 'register');
+    document.getElementById('form-login').style.display = t === 'login' ? 'block' : 'none';
+    document.getElementById('form-register').style.display = t === 'register' ? 'block' : 'none';
+    document.getElementById('msg').classList.remove('show');
+}
+
+function showMsg(text, type) {
+    const m = document.getElementById('msg');
+    m.textContent = text;
+    m.className = 'msg show ' + type;
+}
+
+async function doLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-login');
+    const username = document.getElementById('login-user').value.trim();
+    const password = document.getElementById('login-pass').value.trim();
+    if (!username || !password) { showMsg('Username and password required', 'error'); return; }
+    btn.disabled = true; btn.textContent = 'Logging in...';
+    try {
+        const r = await fetch('/api/login', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({username, password})
+        });
+        const j = await r.json();
+        if (j.ok) {
+            if (j.role === 'admin') window.location.href = '/admin';
+            else window.location.href = '/';
+        } else {
+            showMsg(j.error || 'Login failed', 'error');
+            btn.disabled = false; btn.textContent = 'Login';
+        }
+    } catch (e) {
+        showMsg('Network error: ' + e, 'error');
+        btn.disabled = false; btn.textContent = 'Login';
+    }
+}
+
+async function doRegister(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-register');
+    const username = document.getElementById('reg-user').value.trim();
+    const password = document.getElementById('reg-pass').value.trim();
+    const password2 = document.getElementById('reg-pass2').value.trim();
+    if (!username || !password) { showMsg('Username and password required', 'error'); return; }
+    if (password !== password2) { showMsg('Passwords do not match', 'error'); return; }
+    if (username.length < 3) { showMsg('Username must be at least 3 chars', 'error'); return; }
+    if (password.length < 4) { showMsg('Password must be at least 4 chars', 'error'); return; }
+    btn.disabled = true; btn.textContent = 'Creating...';
+    try {
+        const r = await fetch('/api/register', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({username, password})
+        });
+        const j = await r.json();
+        if (j.ok) {
+            showMsg('Account created! Please login.', 'success');
+            setTimeout(() => { switchTab('login'); document.getElementById('login-user').value = username; }, 1500);
+            btn.disabled = false; btn.textContent = 'Create Account';
+        } else {
+            showMsg(j.error || 'Registration failed', 'error');
+            btn.disabled = false; btn.textContent = 'Create Account';
+        }
+    } catch (e) {
+        showMsg('Network error: ' + e, 'error');
+        btn.disabled = false; btn.textContent = 'Create Account';
+    }
+}
+</script>
+</body>
+</html>
