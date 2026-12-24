@@ -1,0 +1,11 @@
+requests
+pycryptodome
+protobuf-decoder
+opuslib
+flask
+aiohttp
+httpx
+colorama
+edge-tts
+yt-dlp
+google-play-scraper

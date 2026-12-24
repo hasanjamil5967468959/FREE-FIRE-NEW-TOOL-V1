@@ -1,0 +1,26 @@
+# ==============================================================================
+#  HASAN CR — Render Deployment (Infrastructure as Code)
+#  Developed By HASAN CR
+# ==============================================================================
+
+services:
+  - type: web
+    name: hasan-cr
+    env: docker
+    region: singapore
+    plan: starter          # Starter ($7/mo) — music bot এর জন্য Standard ($25/mo) সুপারিশ
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: 8099
+      - key: DATA_DIR
+        value: /app/data
+      - key: PYTHONUNBUFFERED
+        value: "1"
+    disk:
+      name: hasan-data
+      mountPath: /app/data
+      sizeGB: 1
