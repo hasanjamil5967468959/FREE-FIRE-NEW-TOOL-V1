@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>HASAN CR — OPS CONTROL // Fire Protocol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+:root{
+  --bg-0:#0a0202;
+  --bg-1:#140404;
+  --panel:rgba(20,6,6,0.72);
+  --panel-2:rgba(30,8,8,0.88);
+  --red:#ff2a2a;
+  --red-bright:#ff4d4d;
+  --red-glow:#ff0033;
+  --orange:#ff6b1a;
+  --amber:#ffa500;
+  --gold:#ffcc00;
+  --text:#fff5f5;
+  --dim:#c9a0a0;
+  --line:rgba(255,42,42,0.22);
+  --line-strong:rgba(255,42,42,0.65);
+  --green:#00ff88;
+  --cyan:#00e5ff;
+}
+
+html,body{
+  font-family:'Rajdhani',system-ui,sans-serif;
+  background:var(--bg-0);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  font-size:15px;
+}
+
+/* ===== FIRE ANIMATED BACKDROP ===== */
+.bg-fire{
+  position:fixed;inset:0;z-index:-4;
+  background:
+    radial-gradient(ellipse at 50% 120%, #ff2a2a 0%, #8b0000 22%, #1a0202 55%, #050000 100%);
+}
+.bg-fire::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255,42,42,0.18) 0%, transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(255,107,26,0.15) 0%, transparent 45%);
+  animation:bgPulse 8s ease-in-out infinite;
+}
+@keyframes bgPulse{0%,100%{opacity:0.8}50%{opacity:1.4}}
+
+/* Scanlines */
+.scanlines{
+  position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,42,42,0.025) 0px,rgba(255,42,42,0.025) 1px,transparent 1px,transparent 3px);
+  opacity:0.7;
+}
+/* Vignette */
+.vignette{
+  position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.7) 100%);
+}
+
+/* Energy grid */
+.bg-grid{
+  position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,42,42,0.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,42,42,0.06) 1px,transparent 1px);
+  background-size:60px 60px;
+  animation:gridFlow 30s linear infinite;
+  mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);
+}
+@keyframes gridFlow{0%{background-position:0 0}100%{background-position:60px 60px}}
+
+/* Ember particles */
+.embers{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.ember{
+  position:absolute;border-radius:50%;
+  background:radial-gradient(circle,#ffcc00,#ff2a2a 60%,transparent);
+  box-shadow:0 0 10px #ff2a2a,0 0 25px #ff6b1a;
+  animation:emberRise linear infinite;
+  opacity:0;
+}
+@keyframes emberRise{
+  0%{transform:translateY(102vh) translateX(0) scale(0.4);opacity:0}
+  10%{opacity:1}
+  85%{opacity:0.8}
+  100%{transform:translateY(-8vh) translateX(60px) scale(1.4);opacity:0}
+}
+
+/* ===== HEADER ===== */
+header{
+  position:sticky;top:0;z-index:1000;
+  background:linear-gradient(180deg, rgba(10,2,2,0.96) 0%, rgba(20,4,4,0.85) 100%);
+  backdrop-filter:blur(24px) saturate(180%);
+  border-bottom:1px solid var(--line);
+  padding:12px 24px;
+  display:flex;justify-content:space-between;align-items:center;
+  box-shadow:0 4px 40px rgba(255,42,42,0.3);
+}
+header::after{
+  content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--red),var(--orange),var(--red),transparent);
+  background-size:200% 100%;
+  animation:borderFlow 3s linear infinite;
+}
+@keyframes borderFlow{0%{background-position:0% 0}100%{background-position:200% 0}}
+
+.brand{display:flex;align-items:center;gap:14px}
+.brand-logo{
+  width:48px;height:48px;border-radius:12px;object-fit:cover;
+  border:2px solid var(--red);
+  box-shadow:0 0 20px var(--red),inset 0 0 15px rgba(255,42,42,0.4);
+  animation:logoPulse 2.2s ease-in-out infinite;
+}
+.brand-fallback{
+  width:48px;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:22px;font-weight:900;color:#fff;
+  background:linear-gradient(135deg,#ff2a2a,#ff6b1a,#ffa500);
+  box-shadow:0 0 25px var(--red),inset 0 0 20px rgba(255,255,255,0.3);
+  animation:logoPulse 2.2s ease-in-out infinite;
+  text-shadow:0 0 12px #fff;
+}
+@keyframes logoPulse{
+  0%,100%{box-shadow:0 0 20px var(--red),inset 0 0 15px rgba(255,42,42,0.4)}
+  50%{box-shadow:0 0 45px var(--red-glow),0 0 25px var(--orange),inset 0 0 20px rgba(255,107,26,0.6)}
+}
+.brand-text h1{
+  font-family:'Orbitron',monospace;
+  font-size:20px;font-weight:900;letter-spacing:3px;
+  background:linear-gradient(90deg,#ff2a2a,#ff6b1a,#ffcc00,#ff2a2a);
+  background-size:300% 100%;
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:shimmer 4s linear infinite;
+  text-shadow:0 0 30px rgba(255,42,42,0.5);
+}
+@keyframes shimmer{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+.brand-text .sub{
+  font-size:9.5px;color:var(--orange);letter-spacing:3px;text-transform:uppercase;font-weight:700;
+  margin-top:1px;
+}
+
+.header-right{display:flex;align-items:center;gap:8px}
+.h-btn{
+  width:40px;height:40px;border-radius:10px;
+  border:1px solid var(--line);background:rgba(255,42,42,0.06);
+  color:var(--red-bright);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;transition:all 0.22s ease;
+  position:relative;
+}
+.h-btn:hover{
+  border-color:var(--line-strong);background:rgba(255,42,42,0.16);
+  transform:translateY(-2px);box-shadow:0 4px 18px rgba(255,42,42,0.5);
+}
+.h-btn:active{transform:translateY(0)}
+
+.h-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 14px;border-radius:8px;
+  font-family:'Orbitron',monospace;
+  font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  border:1px solid var(--line);background:rgba(0,0,0,0.4);
+}
+.h-pill.online{color:var(--green);border-color:rgba(0,255,136,0.5);box-shadow:0 0 18px rgba(0,255,136,0.35)}
+.h-pill.offline{color:var(--red);border-color:var(--line-strong)}
+.h-pill .dot{
+  width:7px;height:7px;border-radius:50%;background:currentColor;
+  box-shadow:0 0 10px currentColor;
+  animation:dotPulse 1.2s ease-in-out infinite;
+}
+@keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.65)}}
+
+.h-user{
+  padding:8px 14px;border-radius:8px;
+  font-family:'Orbitron',monospace;
+  font-size:10.5px;font-weight:700;letter-spacing:1px;
+  background:linear-gradient(135deg,rgba(255,42,42,0.2),rgba(255,107,26,0.15));
+  border:1px solid var(--line-strong);
+  color:var(--gold);
+}
+.h-user span{color:var(--text);margin-left:4px}
+
+/* ===== HERO BANNER STRIP ===== */
+.hero{
+  position:relative;
+  padding:22px 24px 0;
+  max-width:1600px;margin:0 auto;
+  display:flex;flex-direction:column;gap:0;
+}
+.hero-title{
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:18px;
+  padding-bottom:14px;
+  border-bottom:1px solid var(--line);
+}
+.hero-title .bar{
+  width:4px;height:32px;
+  background:linear-gradient(180deg,var(--red),var(--orange),var(--gold));
+  box-shadow:0 0 15px var(--red);
+  animation:barPulse 2s ease-in-out infinite;
+}
+@keyframes barPulse{0%,100%{opacity:1}50%{opacity:0.5}}
+.hero-title h2{
+  font-family:'Orbitron',monospace;
+  font-size:16px;font-weight:900;letter-spacing:3px;
+  color:var(--text);
+}
+.hero-title h2 span{color:var(--red);text-shadow:0 0 15px var(--red)}
+.hero-title .tag{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--dim);
+  padding:3px 10px;border:1px solid var(--line);border-radius:5px;
+  margin-left:auto;letter-spacing:1px;
+  text-transform:uppercase;
+}
+
+/* ===== HERO TABS ===== */
+.hero-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:14px;
+  margin-bottom:22px;
+}
+.hero-tab{
+  position:relative;
+  padding:18px 22px;
+  border-radius:12px;
+  background:linear-gradient(135deg, rgba(30,8,8,0.8), rgba(15,4,4,0.9));
+  border:1px solid var(--line);
+  cursor:pointer;
+  transition:all 0.3s cubic-bezier(0.2,0.8,0.2,1);
+  overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  font-family:'Orbitron',monospace;
+  font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--dim);
+}
+.hero-tab::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--red),var(--orange),var(--gold));
+  opacity:0;transition:opacity 0.3s ease;
+}
+.hero-tab::after{
+  content:'';position:absolute;left:-100%;top:0;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent);
+  transition:left 0.6s ease;
+}
+.hero-tab span{position:relative;z-index:2}
+.hero-tab:hover{color:var(--text);border-color:var(--line-strong)}
+.hero-tab:hover::after{left:100%}
+.hero-tab.active{
+  color:#fff;border-color:transparent;
+  box-shadow:0 10px 40px rgba(255,42,42,0.6),inset 0 0 20px rgba(255,255,255,0.1);
+  text-shadow:0 2px 8px rgba(0,0,0,0.6);
+}
+.hero-tab.active::before{opacity:1}
+
+/* ===== STAT ROW ===== */
+.stat-row{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+  margin-bottom:22px;
+}
+.stat-card{
+  position:relative;
+  background:var(--panel);
+  backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:18px 20px;
+  overflow:hidden;
+  transition:all 0.35s cubic-bezier(0.2,0.8,0.2,1);
+}
+.stat-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--red),var(--orange),var(--gold),var(--orange),var(--red));
+  background-size:300% 100%;
+  animation:shimmer 3s linear infinite;
+}
+.stat-card::after{
+  content:'';position:absolute;
+  right:-30px;bottom:-30px;width:100px;height:100px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(255,42,42,0.22), transparent 70%);
+  pointer-events:none;
+}
+.stat-card:hover{
+  transform:translateY(-5px);
+  border-color:var(--line-strong);
+  box-shadow:0 14px 44px rgba(255,42,42,0.4);
+}
+.stat-val{
+  font-family:'Orbitron',monospace;
+  font-size:30px;font-weight:900;
+  background:linear-gradient(135deg,var(--red-bright),var(--orange),var(--gold));
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  letter-spacing:-1px;
+  line-height:1;
+}
+.stat-lbl{
+  font-family:'Rajdhani',sans-serif;
+  font-size:10px;color:var(--dim);
+  letter-spacing:2px;text-transform:uppercase;font-weight:700;
+  margin-top:8px;
+}
+
+/* ===== MAIN GRID ===== */
+.ops-grid{
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    "add     invite"
+    "accounts accounts"
+    "logs    logs";
+  gap:16px;
+}
+.area-add{grid-area:add}
+.area-invite{grid-area:invite}
+.area-accounts{grid-area:accounts}
+.area-logs{grid-area:logs}
+
+/* ===== PANEL ===== */
+.panel{
+  position:relative;
+  background:var(--panel);
+  backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:20px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  transition:border-color 0.3s ease;
+  overflow:hidden;
+}
+.panel:hover{border-color:var(--line-strong)}
+.panel::before,.panel::after{
+  content:'';position:absolute;width:18px;height:18px;pointer-events:none;
+}
+.panel::before{
+  top:8px;left:8px;
+  border-top:2px solid var(--red);
+  border-left:2px solid var(--red);
+  border-top-left-radius:4px;
+}
+.panel::after{
+  bottom:8px;right:8px;
+  border-bottom:2px solid var(--red);
+  border-right:2px solid var(--red);
+  border-bottom-right-radius:4px;
+}
+.panel-head{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:16px;padding-bottom:12px;
+  border-bottom:1px solid var(--line);
+}
+.panel-head .ic{
+  width:30px;height:30px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;
+  background:linear-gradient(135deg, rgba(255,42,42,0.2), rgba(255,107,26,0.1));
+  border:1px solid var(--line-strong);
+  box-shadow:0 0 12px rgba(255,42,42,0.35);
+}
+.panel-head h3{
+  font-family:'Orbitron',monospace;
+  font-size:12px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--text);
+}
+.panel-head .ptag{
+  margin-left:auto;
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:1px;
+  padding:2px 8px;border:1px solid var(--line);border-radius:4px;
+  color:var(--orange);
+}
+
+/* ===== FORM ===== */
+.f-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  padding:4px;border-radius:10px;
+  background:rgba(0,0,0,0.5);
+  border:1px solid var(--line);
+  margin-bottom:14px;
+}
+.f-tab{
+  padding:9px;border-radius:6px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--dim);text-align:center;cursor:pointer;
+  transition:all 0.22s ease;user-select:none;
+}
+.f-tab:hover{color:var(--red-bright)}
+.f-tab.active{
+  background:linear-gradient(135deg,var(--red),var(--orange));
+  color:#fff;
+  box-shadow:0 4px 16px rgba(255,42,42,0.55);
+}
+
+.field{margin-bottom:12px}
+.field label{
+  display:block;
+  font-family:'Rajdhani',sans-serif;
+  font-size:10px;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--dim);margin-bottom:6px;
+}
+.field input,.field select{
+  width:100%;padding:11px 13px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:rgba(0,0,0,0.55);
+  color:var(--text);
+  font-family:'JetBrains Mono',monospace;
+  font-size:12.5px;
+  transition:all 0.22s ease;
+  outline:none;
+}
+.field input:focus,.field select:focus{
+  border-color:var(--red);
+  background:rgba(0,0,0,0.75);
+  box-shadow:0 0 0 3px rgba(255,42,42,0.2),0 0 20px rgba(255,42,42,0.4);
+}
+.field input::placeholder{color:var(--dim);opacity:0.6}
+.field select option{background:#1a0202;color:var(--text)}
+
+.btn{
+  width:100%;padding:12px 16px;
+  border-radius:8px;
+  font-family:'Orbitron',monospace;
+  font-size:11px;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;
+  cursor:pointer;border:none;
+  transition:all 0.22s ease;
+  background:linear-gradient(135deg,var(--red),var(--orange));
+  background-size:200% 100%;
+  color:#fff;
+  box-shadow:0 4px 20px rgba(255,42,42,0.45);
+  position:relative;overflow:hidden;
+}
+.btn::before{
+  content:'';position:absolute;left:-100%;top:0;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent);
+  transition:left 0.5s ease;
+}
+.btn:hover::before{left:100%}
+.btn:hover{
+  background-position:100% 0;
+  transform:translateY(-2px);
+  box-shadow:0 8px 28px rgba(255,42,42,0.6);
+}
+.btn:active{transform:translateY(0)}
+.btn.sm{padding:6px 11px;font-size:10px;width:auto;letter-spacing:1px}
+.btn.gray{background:linear-gradient(135deg,#4a2020,#3a1515);box-shadow:0 4px 16px rgba(74,32,32,0.5)}
+.btn.green{background:linear-gradient(135deg,#00b86b,#008f52);box-shadow:0 4px 16px rgba(0,184,107,0.45)}
+.btn.gold{background:linear-gradient(135deg,#ffa500,#ff6b1a);box-shadow:0 4px 16px rgba(255,165,0,0.45)}
+.btn.red{background:linear-gradient(135deg,#8b0000,#5a0000);box-shadow:0 4px 16px rgba(139,0,0,0.5)}
+
+/* ===== TABLE ===== */
+.table-wrap{
+  overflow-x:auto;
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:rgba(0,0,0,0.35);
+}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{
+  font-family:'Orbitron',monospace;
+  font-size:9.5px;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--red-bright);
+  padding:13px 12px;text-align:left;
+  background:rgba(255,42,42,0.08);
+  border-bottom:1px solid var(--line-strong);
+  white-space:nowrap;
+}
+td{
+  padding:12px;
+  border-bottom:1px solid rgba(255,42,42,0.1);
+  color:var(--text);
+  font-family:'JetBrains Mono',monospace;
+  font-size:11.5px;
+  white-space:nowrap;
+}
+tr:hover td{background:rgba(255,42,42,0.06)}
+tr:last-child td{border-bottom:none}
+
+/* ===== BADGES ===== */
+.bdg{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;border-radius:5px;
+  font-family:'Orbitron',monospace;
+  font-size:9px;font-weight:700;letter-spacing:0.8px;
+  text-transform:uppercase;border:1px solid currentColor;
+}
+.bdg::before{
+  content:'';width:5px;height:5px;border-radius:50%;
+  background:currentColor;box-shadow:0 0 6px currentColor;
+  animation:dotPulse 1.2s ease-in-out infinite;
+}
+.b-online{color:var(--green);background:rgba(0,255,136,0.08)}
+.b-connecting{color:var(--gold);background:rgba(255,165,0,0.08)}
+.b-paused{color:var(--dim);background:rgba(200,160,160,0.08)}
+.b-error{color:var(--red);background:rgba(255,42,42,0.1)}
+
+.tag{
+  display:inline-block;padding:2px 7px;border-radius:4px;
+  font-family:'Orbitron',monospace;
+  font-size:9px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;
+}
+.tag-uid{background:rgba(255,165,0,0.12);color:var(--gold);border:1px solid rgba(255,165,0,0.4)}
+.tag-tok{background:rgba(0,229,255,0.12);color:var(--cyan);border:1px solid rgba(0,229,255,0.4)}
+.tag-reg{background:rgba(255,42,42,0.12);color:var(--red-bright);border:1px solid rgba(255,42,42,0.4)}
+
+/* ===== CARDS ===== */
+.cards-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+  gap:12px;
+}
+.acc-card{
+  position:relative;
+  background:linear-gradient(135deg,rgba(30,8,8,0.8),rgba(15,4,4,0.9));
+  border:1px solid var(--line);
+  border-radius:12px;padding:14px;
+  overflow:hidden;transition:all 0.28s ease;
+}
+.acc-card:hover{
+  transform:translateY(-3px);
+  border-color:var(--line-strong);
+  box-shadow:0 10px 32px rgba(255,42,42,0.4);
+}
+.acc-card .ch{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:10px;
+}
+.acc-card .cuid{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;font-weight:700;color:var(--red-bright);
+}
+.acc-card .cnick{
+  font-family:'Rajdhani',sans-serif;
+  font-size:12px;font-weight:600;color:var(--text);
+  margin-bottom:8px;
+}
+.acc-card .cmeta{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+.acc-card .cstat{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--dim);margin-bottom:9px;
+}
+.acc-card .cact{display:flex;gap:5px}
+
+/* ===== LOGS ===== */
+.logs{
+  background:rgba(0,0,0,0.6);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:14px;
+  height:340px;
+  overflow-y:auto;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  line-height:1.75;
+}
+.logs::-webkit-scrollbar{width:6px}
+.logs::-webkit-scrollbar-track{background:rgba(0,0,0,0.3)}
+.logs::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--red),var(--orange));border-radius:3px}
+.log-info{color:var(--cyan)}
+.log-success{color:var(--green)}
+.log-error{color:var(--red-bright)}
+.log-warning{color:var(--gold)}
+
+/* ===== MUSIC RESULT ===== */
+.music-result{
+  display:flex;align-items:center;gap:11px;
+  padding:10px 12px;
+  background:rgba(0,0,0,0.4);
+  border:1px solid var(--line);
+  border-radius:9px;
+  margin-bottom:7px;
+  cursor:pointer;transition:all 0.22s ease;
+}
+.music-result:hover{
+  border-color:var(--line-strong);
+  background:rgba(255,42,42,0.1);
+  transform:translateX(5px);
+}
+.music-result .mnum{
+  width:26px;height:26px;border-radius:6px;
+  background:linear-gradient(135deg,var(--red),var(--orange));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;
+  font-size:11px;font-weight:900;color:#fff;
+  flex-shrink:0;box-shadow:0 0 12px rgba(255,42,42,0.5);
+}
+.music-result .mttl{
+  font-family:'Rajdhani',sans-serif;
+  font-size:12.5px;font-weight:700;color:var(--text);
+  margin-bottom:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.music-result .mmeta{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--dim);
+}
+.music-result .mplay{
+  font-size:16px;color:var(--red-bright);
+  margin-left:auto;
+}
+
+/* ===== HINT ===== */
+.hint{
+  font-family:'Rajdhani',sans-serif;
+  font-size:11px;color:var(--dim);
+  line-height:1.6;margin-top:10px;
+}
+.hint b{color:var(--red-bright)}
+
+/* ===== TOAST ===== */
+.toast-wrap{
+  position:fixed;top:18px;right:18px;z-index:9999;
+  display:flex;flex-direction:column;gap:9px;
+  pointer-events:none;
+}
+.toast{
+  pointer-events:auto;
+  display:flex;align-items:center;gap:10px;
+  padding:13px 17px;
+  border-radius:10px;
+  min-width:270px;
+  background:rgba(20,6,6,0.96);
+  backdrop-filter:blur(20px);
+  border:1px solid var(--line-strong);
+  font-family:'Rajdhani',sans-serif;
+  font-size:13px;font-weight:700;
+  box-shadow:0 15px 45px rgba(0,0,0,0.6);
+  animation:toastIn 0.35s cubic-bezier(0.2,0.8,0.2,1);
+}
+@keyframes toastIn{
+  from{transform:translateX(420px) scale(0.9);opacity:0}
+  to{transform:translateX(0) scale(1);opacity:1}
+}
+.toast.success{border-color:var(--green);color:var(--green);box-shadow:0 15px 45px rgba(0,255,136,0.3)}
+.toast.error{border-color:var(--red);color:var(--red-bright);box-shadow:0 15px 45px rgba(255,42,42,0.35)}
+.toast.info{border-color:var(--cyan);color:var(--cyan)}
+.toast.warning{border-color:var(--gold);color:var(--gold)}
+
+/* ===== MUSIC BOT CARD ===== */
+.mbot-card{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 13px;
+  background:rgba(0,0,0,0.4);
+  border:1px solid var(--line);
+  border-radius:9px;
+  margin-bottom:8px;
+  transition:all 0.22s ease;
+}
+.mbot-card:hover{border-color:var(--line-strong);background:rgba(255,42,42,0.08)}
+.mbot-card .minfo{flex:1;min-width:0}
+.mbot-card .muid{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;font-weight:700;color:var(--red-bright);
+  margin-bottom:3px;
+}
+.mbot-card .mnick{
+  font-family:'Rajdhani',sans-serif;
+  font-size:11px;color:var(--text);
+}
+
+/* ===== HIDDEN ===== */
+.hidden{display:none !important}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1100px){
+  .ops-grid{
+    grid-template-columns:1fr;
+    grid-template-areas:
+      "add"
+      "invite"
+      "accounts"
+      "logs";
+  }
+  .stat-row{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width: 640px){
+  header{padding:10px 14px}
+  .brand-logo,.brand-fallback{width:40px;height:40px;font-size:18px}
+  .brand-text h1{font-size:16px;letter-spacing:2px}
+  .brand-text .sub{font-size:8.5px;letter-spacing:2px}
+  .h-btn{width:34px;height:34px;font-size:14px}
+  .h-pill{padding:6px 10px;font-size:9px;letter-spacing:1px}
+  .h-user{display:none}
+  .hero{padding:14px 14px 0}
+  .hero-title h2{font-size:13px;letter-spacing:2px}
+  .hero-tab{padding:13px 16px;font-size:10.5px;letter-spacing:1.5px;gap:8px}
+  .stat-row{grid-template-columns:1fr 1fr;gap:10px}
+  .stat-card{padding:14px 16px}
+  .stat-val{font-size:22px}
+  .stat-lbl{font-size:9px;letter-spacing:1.5px}
+  .panel{padding:14px}
+  .panel-head h3{font-size:11px;letter-spacing:1.5px}
+  .field input,.field select{padding:9px 11px;font-size:11.5px}
+  .btn{padding:10px 14px;font-size:10px}
+  .toast{min-width:220px;font-size:12px;padding:11px 14px}
+  .toast-wrap{top:10px;right:10px;left:10px}
+  .logs{height:280px;font-size:10.5px}
+}
+</style>
+</head>
+<body>
+
+<!-- Backgrounds -->
+<div class="bg-fire"></div>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div class="bg-grid"></div>
+<div class="embers" id="embers"></div>
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <img class="brand-logo" src="/static/logo.png" alt="HASAN CR" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+    <div class="brand-fallback" style="display:none;">H</div>
+    <div class="brand-text">
+      <h1>HASAN CR</h1>
+      <div class="sub">Fire Protocol // Ops Control</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="h-btn" onclick="toggleTheme()" id="btn-theme" title="Theme">☀️</button>
+    <button class="h-btn" onclick="toggleSound()" id="btn-sound" title="Sound">🔊</button>
+    <div class="h-user">👤 <span id="user-name">-</span></div>
+    <div class="h-pill offline" id="status-pill">
+      <span class="dot"></span>
+      <span id="status-text">OFFLINE</span>
+    </div>
+    <button class="h-btn" onclick="logout()" title="Logout">🚪</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-title">
+    <div class="bar"></div>
+    <h2>OPERATION <span>CENTER</span></h2>
+    <div class="tag">v2.0 // PRO</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="hero-tabs">
+    <div class="hero-tab active" id="tab-invite" onclick="switchMainTab('invite')">
+      <span>🎯 INVITE BOT</span>
+    </div>
+    <div class="hero-tab" id="tab-music" onclick="switchMainTab('music')">
+      <span>🎵 MUSIC BOT</span>
+    </div>
+  </div>
+
+  <!-- ==================== INVITE BOT SECTION ==================== -->
+  <div id="section-invite">
+
+    <!-- STATS -->
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-val" id="s-total">0</div><div class="stat-lbl">Total Accounts</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-online">0</div><div class="stat-lbl">Online</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-invites">0</div><div class="stat-lbl">Invites Sent</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-uptime">0</div><div class="stat-lbl">Uptime</div></div>
+    </div>
+
+    <!-- OPS GRID: ADD TOP, INVITE TOP, ACCOUNTS, LOGS -->
+    <div class="ops-grid">
+
+      <!-- ADD ACCOUNT -->
+      <div class="panel area-add">
+        <div class="panel-head">
+          <div class="ic">➕</div>
+          <h3>Add Account</h3>
+          <div class="ptag">AUTH</div>
+        </div>
+        <div class="f-tabs">
+          <div class="f-tab active" id="tab-uid" onclick="switchTab('uid')">UID + Pass</div>
+          <div class="f-tab" id="tab-token" onclick="switchTab('token')">Access Token</div>
+        </div>
+        <div id="form-uid">
+          <div class="field"><label>UID</label><input id="in-uid" placeholder="Enter account UID" type="text"></div>
+          <div class="field"><label>Password</label><input id="in-pwd" placeholder="Enter guest password" type="password"></div>
+          <div class="field"><label>Region</label>
+            <select id="in-reg">
+              <option value="BD">BD - Bangladesh</option>
+              <option value="IND">IND - India</option>
+              <option value="ID">ID - Indonesia</option>
+              <option value="SG">SG - Singapore</option>
+              <option value="ME">ME - Middle East</option>
+              <option value="BR">BR - Brazil</option>
+              <option value="US">US - United States</option>
+              <option value="PK">PK - Pakistan</option>
+            </select>
+          </div>
+          <button class="btn" onclick="addAccountUid()">＋ Add Account</button>
+        </div>
+        <div id="form-token" class="hidden">
+          <div class="field"><label>Access Token</label><input id="in-token" placeholder="Paste access token" type="text"></div>
+          <div class="field"><label>Region</label>
+            <select id="in-reg-token">
+              <option value="BD">BD - Bangladesh</option>
+              <option value="IND">IND - India</option>
+              <option value="ID">ID - Indonesia</option>
+              <option value="SG">SG - Singapore</option>
+              <option value="ME">ME - Middle East</option>
+              <option value="BR">BR - Brazil</option>
+              <option value="US">US - United States</option>
+              <option value="PK">PK - Pakistan</option>
+            </select>
+          </div>
+          <button class="btn" onclick="addAccountToken()">＋ Add Token</button>
+        </div>
+        <div class="hint">Bot will login and connect to <b>online server</b>.</div>
+      </div>
+
+      <!-- SEND INVITE -->
+      <div class="panel area-invite">
+        <div class="panel-head">
+          <div class="ic">📨</div>
+          <h3>Send Invite</h3>
+          <div class="ptag">DISPATCH</div>
+        </div>
+        <div class="field"><label>Target UID</label><input id="in-target" placeholder="Enter target player UID" type="text"></div>
+        <div class="field"><label>Squad Size</label>
+          <select id="in-squad">
+            <option value="5">5 - Squad</option>
+            <option value="4">4 - Full Squad</option>
+            <option value="2">2 - Duo</option>
+            <option value="1">1 - Solo</option>
+          </select>
+        </div>
+        <div class="field"><label>Source Account (optional)</label>
+          <select id="in-source"><option value="">Auto (first online)</option></select>
+        </div>
+        <button class="btn" onclick="sendInvite()">🚀 Send Invite</button>
+        <div class="hint">Bot opens a squad and sends invite to <b>target UID</b>.</div>
+      </div>
+
+      <!-- ACCOUNTS -->
+      <div class="panel area-accounts">
+        <div class="panel-head">
+          <div class="ic">🗂</div>
+          <h3>Accounts</h3>
+          <div class="ptag">REGISTRY</div>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:13px;">
+          <button class="btn sm gray" id="v-table-btn" onclick="setView('table')">📋 Table</button>
+          <button class="btn sm gray" id="v-cards-btn" onclick="setView('cards')">🎴 Cards</button>
+          <button class="btn sm red" onclick="clearLogs()" style="margin-left:auto;">🗑 Clear Logs</button>
+        </div>
+        <div id="view-table">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>UID</th><th>Nickname</th><th>Region</th><th>Type</th><th>Status</th><th>Invites</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="acc-table">
+                <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--dim);">No accounts yet</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div id="view-cards" class="hidden">
+          <div class="cards-grid" id="acc-cards"></div>
+        </div>
+      </div>
+
+      <!-- LOGS -->
+      <div class="panel area-logs">
+        <div class="panel-head">
+          <div class="ic">📡</div>
+          <h3>Live Logs</h3>
+          <div class="ptag">STREAM</div>
+        </div>
+        <div class="logs" id="logs"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== MUSIC BOT SECTION ==================== -->
+  <div id="section-music" class="hidden">
+
+    <div class="ops-grid" style="grid-template-columns:1fr 1fr;grid-template-areas:'add invite' 'accounts accounts' 'logs logs';">
+      <!-- ADD MUSIC BOT -->
+      <div class="panel area-add">
+        <div class="panel-head">
+          <div class="ic">🎵</div>
+          <h3>Add Music Bot</h3>
+          <div class="ptag">AUTH</div>
+        </div>
+        <div class="field"><label>UID</label><input id="music-add-uid" placeholder="Enter UID" type="text"></div>
+        <div class="field"><label>Password</label><input id="music-add-pwd" placeholder="Enter guest password" type="password"></div>
+        <button class="btn" onclick="addMusicBot()">＋ Add Music Bot</button>
+        <div class="hint">Bot logs in and connects to <b>GRTC voice engine</b>.</div>
+      </div>
+
+      <!-- VOICE CONTROL -->
+      <div class="panel area-invite">
+        <div class="panel-head">
+          <div class="ic">🔊</div>
+          <h3>Voice Control</h3>
+          <div class="ptag">GRTC</div>
+        </div>
+        <div class="field"><label>Select Bot</label>
+          <select id="music-bot-select"><option value="">-- No bots --</option></select>
+        </div>
+        <div class="field"><label>Team Code</label>
+          <input id="music-team-code" placeholder="Enter squad code to join" type="text">
+        </div>
+        <button class="btn" onclick="joinMusicTeam()" style="margin-bottom:8px;">🔗 Join Team & Connect</button>
+        <button class="btn red" onclick="leaveMusicTeam()">🚪 Leave Team</button>
+      </div>
+
+      <!-- MUSIC PLAYER -->
+      <div class="panel area-accounts">
+        <div class="panel-head">
+          <div class="ic">🎧</div>
+          <h3>Music Player</h3>
+          <div class="ptag">YT-DLP</div>
+        </div>
+        <div class="field"><label>Search YouTube</label>
+          <div style="display:flex;gap:8px;">
+            <input id="music-search" placeholder="Song name..." style="flex:1;">
+            <button class="btn sm" onclick="searchMusic()">🔍</button>
+          </div>
+        </div>
+        <div id="music-results" style="margin-top:12px;"></div>
+        <div class="field" style="margin-top:12px;">
+          <label>Or paste YouTube URL</label>
+          <div style="display:flex;gap:8px;">
+            <input id="music-url" placeholder="https://youtube.com/watch?v=..." style="flex:1;">
+            <button class="btn sm" onclick="playMusicUrl()">▶</button>
+          </div>
+        </div>
+        <button class="btn red" onclick="stopMusic()" style="margin-top:10px;">⏹ Stop Music</button>
+      </div>
+
+      <!-- BOTS LIST -->
+      <div class="panel area-logs">
+        <div class="panel-head">
+          <div class="ic">🤖</div>
+          <h3>Music Bots</h3>
+          <div class="ptag">ACTIVE</div>
+        </div>
+        <div id="music-bots-list">
+          <p style="color:var(--dim);text-align:center;padding:20px;font-family:'Rajdhani',sans-serif;">No music bots yet.</p>
+        </div>
+        <div class="hint" style="margin-top:14px;line-height:2;">
+          <b>Chat Commands:</b><br>
+          <b>/help</b> — show commands<br>
+          <b>/search &lt;song&gt;</b> — search YouTube<br>
+          <b>/play [num]</b> — play / show playlist<br>
+          <b>/stop</b> — stop music
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ===== STATE ===== */
+let currentUser = null;
+let currentView = 'table';
+let soundOn = localStorage.getItem('hcr_sound') !== 'off';
+let theme = localStorage.getItem('hcr_theme') || 'dark';
+let currentMainTab = 'invite';
+
+/* ===== THEME ===== */
+function applyTheme(){
+  if(theme === 'light'){
+    document.documentElement.style.setProperty('--bg-0','#1a0a0a');
+    document.documentElement.style.setProperty('--bg-1','#2a1010');
+    document.getElementById('btn-theme').textContent = '🌙';
+  }else{
+    document.documentElement.style.setProperty('--bg-0','#0a0202');
+    document.documentElement.style.setProperty('--bg-1','#140404');
+    document.getElementById('btn-theme').textContent = '☀️';
+  }
+}
+function toggleTheme(){
+  theme = theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('hcr_theme', theme);
+  applyTheme();
+  chime('click');
+}
+applyTheme();
+
+/* ===== SOUND ===== */
+function chime(type){
+  if(!soundOn) return;
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    if(type === 'success'){
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.1, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+      o.start(); o.stop(ctx.currentTime + 0.25);
+    }else if(type === 'error'){
+      o.frequency.value = 180;
+      g.gain.setValueAtTime(0.1, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+      o.start(); o.stop(ctx.currentTime + 0.35);
+    }else{
+      o.frequency.value = 640;
+      g.gain.setValueAtTime(0.05, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.09);
+      o.start(); o.stop(ctx.currentTime + 0.09);
+    }
+  }catch(e){}
+}
+function toggleSound(){
+  soundOn = !soundOn;
+  localStorage.setItem('hcr_sound', soundOn ? 'on' : 'off');
+  document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+  if(soundOn) chime('click');
+}
+document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+
+/* ===== TOAST ===== */
+function toast(msg, type='info', dur=3200){
+  const wrap = document.getElementById('toast-wrap');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const ic = { success:'✅', error:'❌', info:'ℹ️', warning:'⚠️' };
+  el.innerHTML = `<span style="font-size:16px;">${ic[type]||'ℹ️'}</span><span>${msg}</span>`;
+  wrap.appendChild(el);
+  setTimeout(()=>{
+    el.style.transition = 'all 0.3s ease';
+    el.style.transform = 'translateX(420px)';
+    el.style.opacity = '0';
+    setTimeout(()=>el.remove(), 300);
+  }, dur);
+}
+
+/* ===== EMBER PARTICLES ===== */
+(function makeEmbers(){
+  const c = document.getElementById('embers');
+  const colors = ['#ff2a2a','#ff6b1a','#ffcc00','#ffa500'];
+  for(let i=0; i<35; i++){
+    const p = document.createElement('div');
+    p.className = 'ember';
+    const s = Math.random() * 4 + 1.5;
+    p.style.width = s + 'px';
+    p.style.height = s + 'px';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDelay = Math.random() * 16 + 's';
+    p.style.animationDuration = (Math.random() * 9 + 12) + 's';
+    const col = colors[Math.floor(Math.random() * colors.length)];
+    p.style.background = `radial-gradient(circle, ${col}, #ff2a2a 60%, transparent)`;
+    p.style.boxShadow = `0 0 ${s*4}px ${col}, 0 0 ${s*10}px #ff2a2a`;
+    c.appendChild(p);
+  }
+})();
+
+/* ===== MAIN TABS ===== */
+function switchMainTab(tab){
+  currentMainTab = tab;
+  document.getElementById('tab-invite').classList.toggle('active', tab === 'invite');
+  document.getElementById('tab-music').classList.toggle('active', tab === 'music');
+  document.getElementById('section-invite').classList.toggle('hidden', tab !== 'invite');
+  document.getElementById('section-music').classList.toggle('hidden', tab !== 'music');
+  if(tab === 'music') loadMusicBots();
+  chime('click');
+}
+
+/* ===== VIEW ===== */
+function setView(v){
+  currentView = v;
+  document.getElementById('view-table').classList.toggle('hidden', v !== 'table');
+  document.getElementById('view-cards').classList.toggle('hidden', v !== 'cards');
+  document.getElementById('v-table-btn').className = 'btn sm ' + (v==='table'?'gold':'gray');
+  document.getElementById('v-cards-btn').className = 'btn sm ' + (v==='cards'?'gold':'gray');
+  refresh();
+}
+
+/* ===== FORM TABS ===== */
+let currentTab = 'uid';
+function switchTab(t){
+  currentTab = t;
+  document.getElementById('tab-uid').classList.toggle('active', t === 'uid');
+  document.getElementById('tab-token').classList.toggle('active', t === 'token');
+  document.getElementById('form-uid').classList.toggle('hidden', t !== 'uid');
+  document.getElementById('form-token').classList.toggle('hidden', t !== 'token');
+}
+
+/* ===== INVITE APIs ===== */
+async function addAccountUid(){
+  const uid = document.getElementById('in-uid').value.trim();
+  const pwd = document.getElementById('in-pwd').value.trim();
+  const reg = document.getElementById('in-reg').value;
+  if(!uid || !pwd) return toast('UID and password required', 'error');
+  try{
+    const r = await fetch('/api/add_account', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({uid, password:pwd, region:reg})
+    });
+    const j = await r.json();
+    if(!j.ok){ toast(j.error||'Failed', 'error'); chime('error'); }
+    else{
+      document.getElementById('in-uid').value = '';
+      document.getElementById('in-pwd').value = '';
+      toast('Account added', 'success'); chime('success'); refresh();
+    }
+  }catch(e){ toast('Error: '+e, 'error'); }
+}
+async function addAccountToken(){
+  const tok = document.getElementById('in-token').value.trim();
+  const reg = document.getElementById('in-reg-token').value;
+  if(!tok) return toast('Token required', 'error');
+  try{
+    const r = await fetch('/api/add_account', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({access_token:tok, region:reg})
+    });
+    const j = await r.json();
+    if(!j.ok){ toast(j.error||'Failed', 'error'); chime('error'); }
+    else{
+      document.getElementById('in-token').value = '';
+      toast('Token added', 'success'); chime('success'); refresh();
+    }
+  }catch(e){ toast('Error: '+e, 'error'); }
+}
+async function sendInvite(){
+  const target = document.getElementById('in-target').value.trim();
+  const source = document.getElementById('in-source').value;
+  const squadSize = document.getElementById('in-squad').value;
+  if(!target || !target.match(/^\d+$/)) return toast('Enter a valid UID', 'error');
+  try{
+    const r = await fetch('/api/invite', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({target_uid:target, source_uid:source, squad_size:squadSize})
+    });
+    const j = await r.json();
+    if(!j.ok){ toast(j.error||'Failed', 'error'); chime('error'); }
+    else{
+      document.getElementById('in-target').value = '';
+      toast(j.message||'Invite sent', 'success'); chime('success'); refresh();
+    }
+  }catch(e){ toast('Error: '+e, 'error'); }
+}
+async function pauseAcc(uid, action){
+  await fetch('/api/pause', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({uid, action})});
+  refresh();
+}
+async function delAcc(uid){
+  if(!confirm('Delete account '+uid+'?')) return;
+  await fetch('/api/delete', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({uid})});
+  toast('Account deleted', 'warning'); refresh();
+}
+async function clearLogs(){
+  await fetch('/api/clear_logs', {method:'POST'});
+  refresh();
+}
+async function logout(){
+  await fetch('/api/logout', {method:'POST'});
+  window.location.href = '/login';
+}
+
+/* ===== MUSIC APIs ===== */
+async function addMusicBot(){
+  const uid = document.getElementById('music-add-uid').value.trim();
+  const pwd = document.getElementById('music-add-pwd').value.trim();
+  if(!uid || !pwd) return toast('UID and password required', 'error');
+  toast('Logging in... please wait', 'info');
+  try{
+    const r = await fetch('/api/music/add', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({uid, password:pwd})
+    });
+    const j = await r.json();
+    if(!j.ok){ toast(j.error||'Failed', 'error'); chime('error'); }
+    else{
+      document.getElementById('music-add-uid').value = '';
+      document.getElementById('music-add-pwd').value = '';
+      toast(`Music bot ${j.nickname} added!`, 'success'); chime('success');
+      loadMusicBots();
+    }
+  }catch(e){ toast('Error: '+e, 'error'); }
+}
+async function loadMusicBots(){
+  try{
+    const r = await fetch('/api/music/status');
+    const j = await r.json();
+    if(!j.ok) return;
+    const sel = document.getElementById('music-bot-select');
+    const curVal = sel.value;
+    sel.innerHTML = '<option value="">-- Select bot --</option>' +
+      j.bots.map(b => `<option value="${b.uid}">${b.nickname} (${b.uid}) ${b.online?'🟢':'🔴'} ${b.in_team?'🎤':''}</option>`).join('');
+    sel.value = curVal;
+
+    const list = document.getElementById('music-bots-list');
+    if(j.bots.length === 0){
+      list.innerHTML = '<p style="color:var(--dim);text-align:center;padding:20px;font-family:\'Rajdhani\',sans-serif;">No music bots yet.</p>';
+    }else{
+      list.innerHTML = j.bots.map(b => `
+        <div class="mbot-card">
+          <div class="minfo">
+            <div class="muid">${b.uid}</div>
+            <div class="mnick">${b.nickname} · ${b.region}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">
+            <span class="bdg ${b.online?'b-online':'b-error'}">${b.online?'ONLINE':'OFFLINE'}</span>
+            ${b.in_team ? `<span class="tag tag-tok">Team ${b.room_id}</span>` : ''}
+            ${b.playing ? `<span class="tag tag-reg">▶ Playing</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+  }catch(e){ console.error(e); }
+}
+async function joinMusicTeam(){
+  const uid = document.getElementById('music-bot-select').value;
+  const tc = document.getElementById('music-team-code').value.trim();
+  if(!uid) return toast('Select a bot first', 'error');
+  if(!tc) return toast('Enter team code', 'error');
+  try{
+    const r = await fetch('/api/music/join', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({uid, team_code:tc})
+    });
+    const j = await r.json();
+    if(!j.ok){ toast(j.error||j.msg||'Failed', 'error'); chime('error'); }
+    else{ toast(j.msg||'Joined team', 'success'); chime('success'); loadMusicBots(); }
+  }catch(e){ toast('Error: '+e, 'error'); }
+}
+async function leaveMusicTeam(){
+  const uid = document.getElementById('music-bot-select').value;
+  if(!uid) return toast('Select a bot first', 'error');
+  toast('Use /leave in chat or restart bot', 'info');
+}
+async function searchMusic(){
+  const query = document.getElementById('music-search').value.trim();
+  if(!query) return toast('Enter search query', 'error');
+  try{
+    const r = await fetch('/api/music/search', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({query})
+    });
+    const j = await r.json();
+    if(!j.ok) return toast(j.error, 'error');
+    const c = document.getElementById('music-results');
+    if(j.results.length === 0){
+      c.innerHTML = '<p style="color:var(--dim);font-family:\'Rajdhani\',sans-serif;">No results found</p>'; return;
+    }
+    c.innerHTML = j.results.map((res, i) => `
+      <div class="music-result" onclick="playMusicUrl('${res.url.replace(/'/g,"\\'")}')">
+        <div class="mnum">${i+1}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="mttl">${res.title}</div>
+          <div class="mmeta">${res.channel} · ${res.duration}</div>
+        </div>
+        <div class="mplay">▶</div>
+      </div>
+    `).join('');
+  }catch(e){ toast('Error: '+e, 'error'); }
+}
+async function playMusicUrl(url){
+  const uid = document.getElementById('music-bot-select').value;
+  if(!uid) return toast('Select a bot first', 'error');
+  let finalUrl = url;
+  if(!finalUrl){
+    finalUrl = document.getElementById('music-url').value.trim();
+    if(!finalUrl) return toast('Enter URL', 'error');
+    document.getElementById('music-url').value = '';
+  }
+  toast('Downloading... please wait', 'info');
+  try{
+    const r = await fetch('/api/music/play', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({uid, url:finalUrl})
+    });
+    const j = await r.json();
+    if(!j.ok){ toast(j.error||j.msg||'Failed', 'error'); chime('error'); }
+    else{ toast(j.msg||'Playing', 'success'); chime('success'); loadMusicBots(); }
+  }catch(e){ toast('Error: '+e, 'error'); }
+}
+async function stopMusic(){
+  const uid = document.getElementById('music-bot-select').value;
+  if(!uid) return toast('Select a bot first', 'error');
+  try{
+    const r = await fetch('/api/music/stop', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({uid})
+    });
+    const j = await r.json();
+    if(j.ok){ toast('Music stopped', 'success'); loadMusicBots(); }
+    else toast(j.error||'Failed', 'error');
+  }catch(e){ toast('Error: '+e, 'error'); }
+}
+
+/* ===== BADGES ===== */
+function badgeClass(s){
+  s = (s||'').toUpperCase();
+  if(s === 'ONLINE') return 'b-online';
+  if(s === 'CONNECTING') return 'b-connecting';
+  if(s === 'PAUSED') return 'b-paused';
+  if(s === 'ERROR' || s === 'BANNED') return 'b-error';
+  return 'b-paused';
+}
+function typeBadge(t){
+  return t === 'token'
+    ? '<span class="tag tag-tok">TOKEN</span>'
+    : '<span class="tag tag-uid">UID</span>';
+}
+
+/* ===== REFRESH ===== */
+async function refresh(){
+  try{
+    const r = await fetch('/api/stats');
+    const j = await r.json();
+    if(!j.ok){
+      if(j.error === 'Unauthorized') window.location.href = '/login';
+      return;
+    }
+    currentUser = j.user;
+    document.getElementById('user-name').textContent = currentUser.username;
+
+    document.getElementById('s-total').textContent = j.total_accounts || 0;
+    document.getElementById('s-online').textContent = j.online || 0;
+    document.getElementById('s-invites').textContent = j.total_invites || 0;
+    document.getElementById('s-uptime').textContent = j.uptime || 0;
+
+    const pill = document.getElementById('status-pill');
+    const stext = document.getElementById('status-text');
+    if(j.online > 0){
+      pill.className = 'h-pill online';
+      stext.textContent = 'ONLINE';
+    }else{
+      pill.className = 'h-pill offline';
+      stext.textContent = 'OFFLINE';
+    }
+
+    /* table */
+    const tb = document.getElementById('acc-table');
+    if(!j.accounts || j.accounts.length === 0){
+      tb.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--dim);font-family:\'Rajdhani\',sans-serif;">No accounts yet</td></tr>';
+    }else{
+      tb.innerHTML = j.accounts.map(a => {
+        const uid = a.uid || '';
+        const st = a.status || 'NEW';
+        return `<tr>
+          <td><b>${uid}</b></td>
+          <td>${a.nickname || '-'}</td>
+          <td><span class="tag tag-reg">${a.region || '-'}</span></td>
+          <td>${typeBadge(a.auth_type)}</td>
+          <td><span class="bdg ${badgeClass(st)}">${st}</span></td>
+          <td>${a.invites_sent || 0}</td>
+          <td>
+            <button class="btn sm gray" onclick="pauseAcc('${uid}','${a.paused?'resume':'pause'}')">${a.paused?'▶':'⏸'}</button>
+            <button class="btn sm red" onclick="delAcc('${uid}')">🗑</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    /* cards */
+    if(currentView === 'cards'){
+      const cards = document.getElementById('acc-cards');
+      if(!j.accounts || j.accounts.length === 0){
+        cards.innerHTML = '<p style="color:var(--dim);text-align:center;padding:30px;grid-column:1/-1;font-family:\'Rajdhani\',sans-serif;">No accounts yet</p>';
+      }else{
+        cards.innerHTML = j.accounts.map(a => {
+          const uid = a.uid || '';
+          const st = a.status || 'NEW';
+          return `<div class="acc-card">
+            <div class="ch">
+              <span class="cuid">${uid}</span>
+              <span class="bdg ${badgeClass(st)}">${st}</span>
+            </div>
+            <div class="cnick">${a.nickname || '-'}</div>
+            <div class="cmeta">
+              <span class="tag tag-reg">${a.region || '-'}</span>
+              ${typeBadge(a.auth_type)}
+            </div>
+            <div class="cstat">Invites: ${a.invites_sent || 0}</div>
+            <div class="cact">
+              <button class="btn sm gray" onclick="pauseAcc('${uid}','${a.paused?'resume':'pause'}')">${a.paused?'▶ Resume':'⏸ Pause'}</button>
+              <button class="btn sm red" onclick="delAcc('${uid}')">🗑</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    /* source dropdown */
+    const sel = document.getElementById('in-source');
+    const curVal = sel.value;
+    sel.innerHTML = '<option value="">Auto (first online)</option>' +
+      j.accounts.map(a => `<option value="${a.uid}">${a.uid} (${a.status})</option>`).join('');
+    sel.value = curVal;
+
+    /* logs */
+    const logs = document.getElementById('logs');
+    if(j.logs && j.logs.length > 0){
+      logs.innerHTML = j.logs.map(l => `<div class="log-${l.level}">[${l.time}] ${l.msg}</div>`).join('');
+      logs.scrollTop = logs.scrollHeight;
+    }else{
+      logs.innerHTML = '<div style="color:var(--dim);text-align:center;padding:20px;font-family:\'Rajdhani\',sans-serif;">No logs yet</div>';
+    }
+  }catch(e){ console.error(e); }
+}
+
+refresh();
+setInterval(() => {
+  refresh();
+  if(currentMainTab === 'music') loadMusicBots();
+}, 3000);
+</script>
+</body>
+</html>

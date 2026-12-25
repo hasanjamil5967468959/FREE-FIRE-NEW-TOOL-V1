@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HASAN CR — Access Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+:root{
+  --bg-0:#0a0202;
+  --red:#ff2a2a;
+  --red-bright:#ff4d4d;
+  --orange:#ff6b1a;
+  --gold:#ffcc00;
+  --text:#fff5f5;
+  --dim:#c9a0a0;
+  --line:rgba(255,42,42,0.25);
+  --line-strong:rgba(255,42,42,0.65);
+  --green:#00ff88;
+  --cyan:#00e5ff;
+}
+
+html,body{
+  font-family:'Rajdhani',system-ui,sans-serif;
+  background:var(--bg-0);
+  color:var(--text);
+  min-height:100vh;
+  overflow:hidden;
+  font-size:15px;
+}
+
+/* FIRE BACKDROP */
+.bg-fire{
+  position:fixed;inset:0;z-index:-4;
+  background:radial-gradient(ellipse at 50% 120%, #ff2a2a 0%, #8b0000 22%, #1a0202 55%, #050000 100%);
+}
+.bg-fire::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255,42,42,0.2) 0%, transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(255,107,26,0.18) 0%, transparent 45%);
+  animation:bgPulse 8s ease-in-out infinite;
+}
+@keyframes bgPulse{0%,100%{opacity:0.85}50%{opacity:1.4}}
+
+.scanlines{
+  position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,42,42,0.03) 0px,rgba(255,42,42,0.03) 1px,transparent 1px,transparent 3px);
+  opacity:0.75;
+}
+.vignette{
+  position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.85) 100%);
+}
+
+.bg-grid{
+  position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,42,42,0.08) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,42,42,0.08) 1px,transparent 1px);
+  background-size:70px 70px;
+  animation:gridFlow 35s linear infinite;
+  mask-image:radial-gradient(ellipse at center,#000 40%,transparent 80%);
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 40%,transparent 80%);
+}
+@keyframes gridFlow{0%{background-position:0 0}100%{background-position:70px 70px}}
+
+/* RADAR SWEEP */
+.radar{
+  position:fixed;top:50%;left:50%;
+  width:180vmax;height:180vmax;
+  transform:translate(-50%,-50%);
+  z-index:-2;pointer-events:none;
+  background:conic-gradient(from 0deg, transparent 0deg, rgba(255,42,42,0.05) 40deg, rgba(255,42,42,0.15) 60deg, transparent 90deg);
+  animation:sweep 12s linear infinite;
+  mix-blend-mode:screen;
+  opacity:0.65;
+}
+@keyframes sweep{100%{transform:translate(-50%,-50%) rotate(360deg)}}
+
+/* EMBERS */
+.embers{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.ember{
+  position:absolute;border-radius:50%;
+  background:radial-gradient(circle,#ffcc00,#ff2a2a 60%,transparent);
+  box-shadow:0 0 10px #ff2a2a,0 0 25px #ff6b1a;
+  animation:emberRise linear infinite;opacity:0;
+}
+@keyframes emberRise{
+  0%{transform:translateY(102vh) translateX(0) scale(0.4);opacity:0}
+  10%{opacity:1}
+  85%{opacity:0.8}
+  100%{transform:translateY(-8vh) translateX(60px) scale(1.4);opacity:0}
+}
+
+/* LOGIN WRAP */
+.login-wrap{
+  position:relative;
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px;
+  z-index:10;
+}
+
+/* CORNER BRACKETS */
+.login-box{
+  position:relative;
+  width:100%;
+  max-width:480px;
+  background:linear-gradient(135deg, rgba(20,6,6,0.92), rgba(10,2,2,0.96));
+  backdrop-filter:blur(28px) saturate(180%);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:40px 36px 32px;
+  box-shadow:0 30px 80px rgba(0,0,0,0.8), 0 0 60px rgba(255,42,42,0.25) inset;
+  animation:boxIn 0.7s cubic-bezier(0.2,0.8,0.2,1);
+}
+@keyframes boxIn{
+  from{transform:translateY(40px) scale(0.94);opacity:0}
+  to{transform:translateY(0) scale(1);opacity:1}
+}
+
+/* Corner accents */
+.login-box::before,.login-box::after{
+  content:'';position:absolute;width:26px;height:26px;pointer-events:none;
+}
+.login-box::before{
+  top:-1px;left:-1px;
+  border-top:3px solid var(--red);
+  border-left:3px solid var(--red);
+  border-top-left-radius:22px;
+  box-shadow:-4px -4px 20px rgba(255,42,42,0.5);
+}
+.login-box::after{
+  bottom:-1px;right:-1px;
+  border-bottom:3px solid var(--red);
+  border-right:3px solid var(--red);
+  border-bottom-right-radius:22px;
+  box-shadow:4px 4px 20px rgba(255,42,42,0.5);
+}
+
+/* TOP BADGE */
+.top-badge{
+  position:absolute;top:-14px;left:50%;
+  transform:translateX(-50%);
+  padding:5px 16px;
+  border-radius:999px;
+  font-family:'Orbitron',monospace;
+  font-size:10px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  color:#fff;
+  background:linear-gradient(135deg,var(--red),var(--orange));
+  box-shadow:0 8px 25px rgba(255,42,42,0.55);
+  white-space:nowrap;
+}
+
+/* LOGO */
+.logo-wrap{
+  display:flex;justify-content:center;margin-bottom:18px;
+}
+.logo{
+  width:90px;height:90px;border-radius:20px;object-fit:cover;
+  border:2px solid var(--red);
+  box-shadow:0 0 30px var(--red), inset 0 0 20px rgba(255,42,42,0.5);
+  animation:logoPulse 2.5s ease-in-out infinite;
+}
+.logo-fb{
+  width:90px;height:90px;border-radius:20px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;
+  font-size:42px;font-weight:900;color:#fff;
+  background:linear-gradient(135deg,#ff2a2a,#ff6b1a,#ffcc00);
+  box-shadow:0 0 35px var(--red), inset 0 0 25px rgba(255,255,255,0.3);
+  animation:logoPulse 2.5s ease-in-out infinite;
+  text-shadow:0 0 15px #fff;
+}
+@keyframes logoPulse{
+  0%,100%{box-shadow:0 0 30px var(--red), inset 0 0 20px rgba(255,42,42,0.5)}
+  50%{box-shadow:0 0 60px var(--red-bright), 0 0 30px var(--orange), inset 0 0 25px rgba(255,107,26,0.7)}
+}
+
+/* TITLE */
+.login-title{
+  text-align:center;margin-bottom:26px;
+}
+.login-title h1{
+  font-family:'Orbitron',monospace;
+  font-size:26px;font-weight:900;letter-spacing:3px;
+  background:linear-gradient(90deg,#ff2a2a,#ff6b1a,#ffcc00,#ff2a2a);
+  background-size:300% 100%;
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:shimmer 4s linear infinite;
+  text-shadow:0 0 30px rgba(255,42,42,0.5);
+}
+@keyframes shimmer{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+.login-title .sub{
+  font-size:11px;color:var(--orange);
+  letter-spacing:3px;text-transform:uppercase;font-weight:700;
+  margin-top:6px;
+}
+
+/* TABS */
+.tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  padding:4px;border-radius:12px;
+  background:rgba(0,0,0,0.55);
+  border:1px solid var(--line);
+  margin-bottom:22px;
+}
+.tab{
+  padding:11px;border-radius:8px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:12px;font-weight:700;
+  letter-spacing:1.8px;text-transform:uppercase;
+  color:var(--dim);text-align:center;cursor:pointer;
+  transition:all 0.25s ease;user-select:none;
+}
+.tab:hover{color:var(--red-bright)}
+.tab.active{
+  background:linear-gradient(135deg,var(--red),var(--orange));
+  color:#fff;
+  box-shadow:0 6px 22px rgba(255,42,42,0.55);
+}
+
+/* MSG */
+.msg{
+  padding:11px 14px;border-radius:10px;
+  margin-bottom:16px;font-family:'Rajdhani',sans-serif;
+  font-size:13px;font-weight:600;text-align:center;
+  display:none;
+}
+.msg.error{background:rgba(255,42,42,0.12);border:1px solid var(--red);color:var(--red-bright)}
+.msg.success{background:rgba(0,255,136,0.1);border:1px solid var(--green);color:var(--green)}
+.msg.show{display:block;animation:msgIn 0.3s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+/* FIELDS */
+.field{margin-bottom:16px;position:relative}
+.field label{
+  display:block;
+  font-family:'Rajdhani',sans-serif;
+  font-size:11px;font-weight:700;
+  letter-spacing:1.8px;text-transform:uppercase;
+  color:var(--dim);margin-bottom:7px;
+}
+.field label::before{content:'▸ ';color:var(--red)}
+.field input{
+  width:100%;padding:13px 15px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:rgba(0,0,0,0.55);
+  color:var(--text);
+  font-family:'JetBrains Mono',monospace;
+  font-size:13.5px;
+  transition:all 0.25s ease;
+  outline:none;
+}
+.field input:focus{
+  border-color:var(--red);
+  background:rgba(0,0,0,0.78);
+  box-shadow:0 0 0 3px rgba(255,42,42,0.22),0 0 25px rgba(255,42,42,0.45);
+}
+.field input::placeholder{color:var(--dim);opacity:0.5}
+
+/* BUTTON */
+.btn{
+  width:100%;padding:14px 20px;
+  border-radius:10px;
+  font-family:'Orbitron',monospace;
+  font-size:12px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  cursor:pointer;border:none;
+  transition:all 0.25s ease;
+  background:linear-gradient(135deg,var(--red),var(--orange),var(--gold));
+  background-size:200% 100%;
+  color:#fff;
+  box-shadow:0 8px 30px rgba(255,42,42,0.55);
+  position:relative;overflow:hidden;
+  margin-top:6px;
+}
+.btn::before{
+  content:'';position:absolute;left:-100%;top:0;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.35),transparent);
+  transition:left 0.55s ease;
+}
+.btn:hover::before{left:100%}
+.btn:hover{
+  background-position:100% 0;
+  transform:translateY(-2px);
+  box-shadow:0 12px 38px rgba(255,42,42,0.75);
+}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+
+/* FOOTER */
+.footer{
+  text-align:center;margin-top:22px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:11px;color:var(--dim);
+  letter-spacing:1.5px;
+}
+.footer b{color:var(--red-bright);font-weight:700}
+
+/* TERMINAL LINE */
+.terminal-line{
+  display:flex;align-items:center;gap:8px;
+  margin-top:16px;padding-top:16px;
+  border-top:1px solid var(--line);
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--dim);
+  letter-spacing:0.5px;
+}
+.terminal-line .dots{
+  display:flex;gap:5px;
+}
+.terminal-line .dots span{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--red);opacity:0.6;
+  animation:termBlink 1.5s ease-in-out infinite;
+}
+.terminal-line .dots span:nth-child(2){animation-delay:0.2s}
+.terminal-line .dots span:nth-child(3){animation-delay:0.4s}
+@keyframes termBlink{0%,100%{opacity:0.3}50%{opacity:1}}
+
+@media (max-width: 640px){
+  .login-box{padding:32px 24px 24px}
+  .logo,.logo-fb{width:72px;height:72px;font-size:34px}
+  .login-title h1{font-size:20px;letter-spacing:2px}
+  .login-title .sub{font-size:9.5px;letter-spacing:2px}
+  .field input{padding:11px 13px;font-size:12px}
+  .btn{padding:12px 16px;font-size:11px;letter-spacing:1.5px}
+  .tab{font-size:11px;padding:10px;letter-spacing:1.5px}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-fire"></div>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div class="bg-grid"></div>
+<div class="radar"></div>
+<div class="embers" id="embers"></div>
+
+<div class="login-wrap">
+  <div class="login-box">
+    <div class="top-badge">🔥 FIRE PROTOCOL // SECURE ACCESS 🔥</div>
+
+    <div class="logo-wrap">
+      <img class="logo" src="/static/logo.png" alt="HASAN CR" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+      <div class="logo-fb" style="display:none;">H</div>
+    </div>
+
+    <div class="login-title">
+      <h1>HASAN CR</h1>
+      <div class="sub">Access Terminal</div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" id="tab-login" onclick="switchTab('login')">Login</div>
+      <div class="tab" id="tab-register" onclick="switchTab('register')">Register</div>
+    </div>
+
+    <div class="msg" id="msg"></div>
+
+    <form id="form-login" onsubmit="doLogin(event)">
+      <div class="field">
+        <label>Username</label>
+        <input id="login-user" placeholder="Enter username" type="text" autocomplete="username">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="login-pass" placeholder="Enter password" type="password" autocomplete="current-password">
+      </div>
+      <button class="btn" type="submit" id="btn-login">▶ ACCESS SYSTEM</button>
+    </form>
+
+    <form id="form-register" class="hidden" onsubmit="doRegister(event)">
+      <div class="field">
+        <label>Username</label>
+        <input id="reg-user" placeholder="Choose username (min 3 chars)" type="text" autocomplete="username">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="reg-pass" placeholder="Choose password (min 4 chars)" type="password" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label>Confirm Password</label>
+        <input id="reg-pass2" placeholder="Confirm password" type="password" autocomplete="new-password">
+      </div>
+      <button class="btn" type="submit" id="btn-register">◈ CREATE ACCOUNT</button>
+    </form>
+
+    <div class="terminal-line">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <span>Secure channel encrypted · v2.0</span>
+    </div>
+
+    <div class="footer">
+      Developed By <b>HASAN CR</b>
+    </div>
+  </div>
+</div>
+
+<script>
+/* EMBERS */
+(function makeEmbers(){
+  const c = document.getElementById('embers');
+  const colors = ['#ff2a2a','#ff6b1a','#ffcc00','#ffa500'];
+  for(let i=0; i<40; i++){
+    const p = document.createElement('div');
+    p.className = 'ember';
+    const s = Math.random() * 4 + 1.5;
+    p.style.width = s + 'px';
+    p.style.height = s + 'px';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDelay = Math.random() * 16 + 's';
+    p.style.animationDuration = (Math.random() * 9 + 12) + 's';
+    const col = colors[Math.floor(Math.random() * colors.length)];
+    p.style.background = `radial-gradient(circle, ${col}, #ff2a2a 60%, transparent)`;
+    p.style.boxShadow = `0 0 ${s*4}px ${col}, 0 0 ${s*10}px #ff2a2a`;
+    c.appendChild(p);
+  }
+})();
+
+let currentTab = 'login';
+function switchTab(t){
+  currentTab = t;
+  document.getElementById('tab-login').classList.toggle('active', t === 'login');
+  document.getElementById('tab-register').classList.toggle('active', t === 'register');
+  document.getElementById('form-login').classList.toggle('hidden', t !== 'login');
+  document.getElementById('form-register').classList.toggle('hidden', t !== 'register');
+  document.getElementById('msg').classList.remove('show');
+}
+
+function showMsg(text, type){
+  const m = document.getElementById('msg');
+  m.textContent = text;
+  m.className = 'msg show ' + type;
+}
+
+async function doLogin(e){
+  e.preventDefault();
+  const btn = document.getElementById('btn-login');
+  const username = document.getElementById('login-user').value.trim();
+  const password = document.getElementById('login-pass').value.trim();
+  if(!username || !password){ showMsg('Username and password required', 'error'); return; }
+  btn.disabled = true; btn.textContent = 'AUTHENTICATING...';
+  try{
+    const r = await fetch('/api/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    const j = await r.json();
+    if(j.ok){
+      if(j.role === 'admin') window.location.href = '/admin';
+      else window.location.href = '/';
+    }else{
+      showMsg(j.error || 'Login failed', 'error');
+      btn.disabled = false; btn.textContent = '▶ ACCESS SYSTEM';
+    }
+  }catch(e){
+    showMsg('Network error: ' + e, 'error');
+    btn.disabled = false; btn.textContent = '▶ ACCESS SYSTEM';
+  }
+}
+
+async function doRegister(e){
+  e.preventDefault();
+  const btn = document.getElementById('btn-register');
+  const username = document.getElementById('reg-user').value.trim();
+  const password = document.getElementById('reg-pass').value.trim();
+  const password2 = document.getElementById('reg-pass2').value.trim();
+  if(!username || !password){ showMsg('Username and password required', 'error'); return; }
+  if(password !== password2){ showMsg('Passwords do not match', 'error'); return; }
+  if(username.length < 3){ showMsg('Username must be at least 3 chars', 'error'); return; }
+  if(password.length < 4){ showMsg('Password must be at least 4 chars', 'error'); return; }
+  btn.disabled = true; btn.textContent = 'CREATING...';
+  try{
+    const r = await fetch('/api/register', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    const j = await r.json();
+    if(j.ok){
+      showMsg('Account created! Please login.', 'success');
+      setTimeout(() => { switchTab('login'); document.getElementById('login-user').value = username; }, 1400);
+      btn.disabled = false; btn.textContent = '◈ CREATE ACCOUNT';
+    }else{
+      showMsg(j.error || 'Registration failed', 'error');
+      btn.disabled = false; btn.textContent = '◈ CREATE ACCOUNT';
+    }
+  }catch(e){
+    showMsg('Network error: ' + e, 'error');
+    btn.disabled = false; btn.textContent = '◈ CREATE ACCOUNT';
+  }
+}
+</script>
+</body>
+</html>
